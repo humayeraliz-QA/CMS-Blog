@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <title>Project Blog - Kliens</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #111; color: #f2f7f7; margin: 0; padding: 0; }
+        nav { background-color: #c00707; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        nav a { color: white; text-decoration: none; font-weight: bold; margin-left: 15px; }
+        .container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        .search-box { display: flex; gap: 10px; margin-bottom: 25px; }
+        input { flex: 1; padding: 10px; border-radius: 5px; border: none; font-size: 16px; }
+        button { padding: 10px 20px; background-color: #c00707; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        button:hover { background-color: #9e0505; }
+        .article-card { background-color: #222; border-left: 5px solid #c00707; padding: 20px; margin-bottom: 20px; border-radius: 6px; }
+        .article-meta { color: #aaa; font-size: 13px; margin-bottom: 10px; }
+        .article-img { max-width: 100%; max-height: 250px; border-radius: 5px; margin-bottom: 10px; display: block; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div><strong>PROJECT BLOG (Kliens Oldal)</strong></div>
+        <div id="nav-links">
+            <a href="/">Cikkek</a>
+            <a href="/admin">Admin Felület</a>
+            <a href="/login" id="login-link">Bejelentkezés</a>
+            <a href="/register" id="register-link">Regisztráció</a>
+            <a href="#" id="logout-link" style="display:none;" onclick="logout()">Kijelentkezés</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Legfrissebb Bejegyzések</h1>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Keresés cikk szövege vagy szerző alapján...">
+            <button onclick="loadArticles()">Keresés</button>
+            <button onclick="document.getElementById('searchInput').value=''; loadArticles();" style="background:#444;">Összes</button>
+        </div>
+        <div id="articlesContainer">Betöltés...</div>
+    </div>
+
+    <script>
+        async function checkAuth() {
+            const res = await fetch('/api/auth/me');
+            const data = await res.json();
+            if (data.logged_in) {
+                document.getElementById('login-link').style.display = 'none';
+                document.getElementById('register-link').style.display = 'none';
+                document.getElementById('logout-link').style.display = 'inline';
+                document.getElementById('logout-link').innerText = `Kijelentkezés (${data.fullname})`;
+            }
+        }
+
+        async function logout() {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            window.location.reload();
+        }
+
+        async function loadArticles() {
+            const query = document.getElementById('searchInput').value;
+            const url = query ? `/api/articles?q=${encodeURIComponent(query)}` : '/api/articles';
+            const res = await fetch(url);
+            const articles = await res.json();
+
+            const container = document.getElementById('articlesContainer');
+            if (articles.length === 0) {
+                container.innerHTML = '<p>Nincs megjeleníthető cikk az adatbázisban.</p>';
+                return;
+            }
+
+            container.innerHTML = articles.map(a => `
+                <div class="article-card">
+                    <div class="article-meta">Szerző: <strong>${a.fullname}</strong> | Dátum: ${a.date || 'Nincs dátum'}</div>
+                    ${a.image ? `<img src="${a.image}" alt="Cikk kép" class="article-img" onerror="this.style.display='none'">` : ''}
+                    <p style="font-size: 18px; margin: 0;">${a.article}</p>
+                </div>
+            `).join('');
+        }
+
+        checkAuth();
+        loadArticles();
+    </script>
+</body>
+</html>
